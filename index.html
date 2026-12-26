@@ -1,0 +1,19 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title></title><body>
+<script>
+(async()=>{
+ const code=location.hash.slice(1);
+ if(!/^[A-Za-z0-9_-]{43}$/.test(code))return;
+ try{
+ const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const status=document.createElement('div');
+ status.style='position:fixed;inset:0;display:grid;place-items:center;background:#202621;color:#faeccd;font:20px system-ui';
+ status.textContent='Загрузка…';document.body.append(status);
+ const file=await fetch('./content.bin',{credentials:'omit'});
+ if(!file.ok)throw Error('load');
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const page=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+ document.open();document.write(new TextDecoder().decode(page));document.close();
+ }catch(e){document.body.replaceChildren();if(e.name!=='OperationError')document.body.textContent='Не удалось загрузить страницу. Откройте ссылку ещё раз в Chrome.'}
+})();
+</script></body></html>
