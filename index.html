@@ -2,16 +2,31 @@
 <script>
 (async()=>{
  const code=location.hash.slice(1);
+ window.addEventListener('hashchange',()=>location.reload());
  if(!/^[A-Za-z0-9_-]{43}$/.test(code))return;
  try{
  const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'='),c=>c.charCodeAt(0));
  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
  const status=document.createElement('div');
- status.style='position:fixed;inset:0;display:grid;place-items:center;background:#202621;color:#faeccd;font:20px system-ui';
+ status.style='position:fixed;inset:0;display:grid;place-items:center;background:#202621;color:#faeccd;font:20px system-ui;font-variant-numeric:tabular-nums';
  status.textContent='Загрузка…';document.body.append(status);
- const file=await fetch('./content.bin',{credentials:'omit'});
+ const file=await fetch('./content.bin?v=6',{credentials:'omit',cache:'no-cache'});
  if(!file.ok)throw Error('load');
- const bytes=new Uint8Array(await file.arrayBuffer());
+ const size=Number(file.headers.get('Content-Length'));
+ let bytes;
+ if(size>0&&file.body&&size<64000000){
+  bytes=new Uint8Array(size);
+  let n=0,p=0;
+  const reader=file.body.getReader();
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   bytes.set(value,n);n+=value.length;
+   const next=Math.floor(100*n/size);
+   if(p!==next){p=next;status.textContent='Загрузка… '+p+'%';}
+  }
+  if(n!==size)throw Error('load');
+ }else bytes=new Uint8Array(await file.arrayBuffer());
  const page=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
  document.open();document.write(new TextDecoder().decode(page));document.close();
  }catch(e){document.body.replaceChildren();if(e.name!=='OperationError')document.body.textContent='Не удалось загрузить страницу. Откройте ссылку ещё раз в Chrome.'}
