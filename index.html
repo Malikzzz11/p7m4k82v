@@ -10,7 +10,7 @@
  const status=document.createElement('div');
  status.style='position:fixed;inset:0;display:grid;place-items:center;background:#202621;color:#faeccd;font:20px system-ui;font-variant-numeric:tabular-nums';
  status.textContent='Загрузка…';document.body.append(status);
- const file=await fetch('./content.bin?v=6',{credentials:'omit',cache:'no-cache'});
+ const file=await fetch('./content.bin?v=7',{credentials:'omit',cache:'no-cache'});
  if(!file.ok)throw Error('load');
  const estimate=Number(file.headers.get('Content-Length'));
  let bytes;
